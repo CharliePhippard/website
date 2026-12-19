@@ -1,0 +1,384 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NES Emulator</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #000;
+    color: white;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+#screen {
+    width: min(768px, 95vw);
+    aspect-ratio: 4 / 3;
+    background: black;
+    display: block;
+    image-rendering: pixelated;
+}
+
+.buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    justify-content: center;
+}
+
+button {
+    background: #111;
+    color: white;
+    border: 1px solid #444;
+    padding: 13px 25px;
+    font-size: 15px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+button:hover {
+    background: #292929;
+    border-color: white;
+}
+
+#status {
+    color: #888;
+    font-size: 13px;
+    margin-top: 15px;
+    text-align: center;
+}
+
+#controls {
+    display: none;
+    color: #aaa;
+    font-size: 14px;
+    line-height: 1.8;
+    text-align: center;
+    margin-top: 20px;
+}
+
+#controls.show { display: block; }
+input { display: none; }
+</style>
+</head>
+
+<body>
+
+<canvas id="screen" width="256" height="240"></canvas>
+
+<input type="file" id="romInput" accept=".nes">
+
+<div class="buttons">
+    <button id="loadRom">Load ROM</button>
+    <button id="controlInput">Control Input</button>
+</div>
+
+<div id="status">Ready - Load a NES ROM to play</div>
+
+<div id="controls">
+    <strong>Keyboard controls</strong><br>
+    Arrow keys: Move<br>
+    X: A / Jump<br>
+    Z: B<br>
+    Enter: Start<br>
+    Right Ctrl: Select
+    <br><br>
+    <strong>PS4 controller</strong><br>
+    Connect through Bluetooth first.<br>
+    D-pad: Movement<br>
+    Cross: A / Jump<br>
+    Circle: B<br>
+    Options: Start
+</div>
+
+<script src="./jsnes.min.js"></script>
+
+<script>
+"use strict";
+
+// ELEMENTS
+
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d", { alpha: false });
+const image = ctx.createImageData(256, 240);
+const status = document.getElementById("status");
+const romInput = document.getElementById("romInput");
+
+let nes = null;
+let romLoaded = false;
+let lastTime = 0;
+let accumulator = 0;
+let animationStarted = false;
+
+const FRAME_TIME = 1000 / 60.0988;
+
+// BUTTONS
+
+const B = jsnes.Controller;
+
+const keys = {
+    ArrowUp: B.BUTTON_UP,
+    ArrowDown: B.BUTTON_DOWN,
+    ArrowLeft: B.BUTTON_LEFT,
+    ArrowRight: B.BUTTON_RIGHT,
+    KeyX: B.BUTTON_A,
+    KeyZ: B.BUTTON_B,
+    Enter: B.BUTTON_START,
+    ControlRight: B.BUTTON_SELECT
+};
+
+const keyboardHeld = new Set();
+const gamepadHeld = new Set();
+
+// COLOUR RENDERING
+// Red/blue channels swapped to test the pink sky issue.
+
+function renderFrame(frameBuffer) {
+
+    const pixels = image.data;
+
+    for (let i = 0; i < 256 * 240; i++) {
+
+        const color = frameBuffer[i] >>> 0;
+
+        // Red and blue swapped
+        pixels[i * 4]     = color & 255;
+        pixels[i * 4 + 1] = (color >>> 8) & 255;
+        pixels[i * 4 + 2] = (color >>> 16) & 255;
+        pixels[i * 4 + 3] = 255;
+    }
+
+    ctx.putImageData(image, 0, 0);
+}
+
+// INITIALIZE EMULATOR
+
+try {
+    nes = new jsnes.NES({
+        onFrame: renderFrame,
+        emulateSound: false
+    });
+
+    status.textContent = "Ready - Load a NES ROM to play";
+
+} catch (error) {
+    status.textContent = "Emulator error: " + error.message;
+}
+
+// KEYBOARD INPUT
+
+window.addEventListener("keydown", function(event) {
+
+    const button = keys[event.code];
+
+    if (button === undefined) return;
+
+    event.preventDefault();
+
+    if (!romLoaded || !nes) return;
+
+    if (keyboardHeld.has(event.code)) return;
+
+    keyboardHeld.add(event.code);
+    nes.buttonDown(1, button);
+});
+
+window.addEventListener("keyup", function(event) {
+
+    const button = keys[event.code];
+
+    if (button === undefined) return;
+
+    event.preventDefault();
+
+    if (!keyboardHeld.has(event.code)) return;
+
+    keyboardHeld.delete(event.code);
+
+    if (nes && romLoaded) {
+        nes.buttonUp(1, button);
+    }
+});
+
+function releaseAllKeyboard() {
+
+    if (nes && romLoaded) {
+        keyboardHeld.forEach(function(code) {
+            nes.buttonUp(1, keys[code]);
+        });
+    }
+
+    keyboardHeld.clear();
+}
+
+window.addEventListener("blur", releaseAllKeyboard);
+
+document.addEventListener("visibilitychange", function() {
+    if (document.hidden) releaseAllKeyboard();
+});
+
+// PS4 CONTROLLER
+
+function updateGamepad() {
+
+    if (!romLoaded) return;
+
+    const pads = navigator.getGamepads
+        ? navigator.getGamepads()
+        : [];
+
+    const pad = Array.from(pads).find(p => p && p.connected);
+
+    if (!pad) {
+        gamepadHeld.forEach(button => nes.buttonUp(1, button));
+        gamepadHeld.clear();
+        return;
+    }
+
+    const mapping = [
+        [0, B.BUTTON_A],
+        [1, B.BUTTON_B],
+        [8, B.BUTTON_SELECT],
+        [9, B.BUTTON_START],
+        [12, B.BUTTON_UP],
+        [13, B.BUTTON_DOWN],
+        [14, B.BUTTON_LEFT],
+        [15, B.BUTTON_RIGHT]
+    ];
+
+    const nextHeld = new Set();
+
+    mapping.forEach(([index, button]) => {
+        if (pad.buttons[index] && pad.buttons[index].pressed) {
+            nextHeld.add(button);
+        }
+    });
+
+    const x = pad.axes[0] || 0;
+    const y = pad.axes[1] || 0;
+
+    if (x < -0.5) nextHeld.add(B.BUTTON_LEFT);
+    if (x > 0.5) nextHeld.add(B.BUTTON_RIGHT);
+    if (y < -0.5) nextHeld.add(B.BUTTON_UP);
+    if (y > 0.5) nextHeld.add(B.BUTTON_DOWN);
+
+    gamepadHeld.forEach(button => {
+        if (!nextHeld.has(button)) nes.buttonUp(1, button);
+    });
+
+    nextHeld.forEach(button => {
+        if (!gamepadHeld.has(button)) nes.buttonDown(1, button);
+    });
+
+    gamepadHeld.clear();
+    nextHeld.forEach(button => gamepadHeld.add(button));
+}
+
+// GAME LOOP
+
+function gameLoop(timestamp) {
+
+    if (!animationStarted) return;
+
+    if (!lastTime) lastTime = timestamp;
+
+    let elapsed = timestamp - lastTime;
+    lastTime = timestamp;
+
+    elapsed = Math.min(elapsed, 100);
+
+    if (romLoaded) {
+
+        accumulator += elapsed;
+
+        let frames = 0;
+
+        while (accumulator >= FRAME_TIME && frames < 5) {
+
+            updateGamepad();
+            nes.frame();
+
+            accumulator -= FRAME_TIME;
+            frames++;
+        }
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+function startGameLoop() {
+
+    if (animationStarted) return;
+
+    animationStarted = true;
+    requestAnimationFrame(gameLoop);
+}
+
+// LOAD ROM
+
+document.getElementById("loadRom").addEventListener("click", function() {
+    romInput.click();
+});
+
+romInput.addEventListener("change", async function(event) {
+
+    const file = event.target.files[0];
+
+    if (!file || !nes) return;
+
+    if (!file.name.toLowerCase().endsWith(".nes")) {
+        status.textContent = "Please select a .nes ROM.";
+        romInput.value = "";
+        return;
+    }
+
+    try {
+
+        status.textContent = "Loading " + file.name + "...";
+
+        releaseAllKeyboard();
+
+        const buffer = await file.arrayBuffer();
+
+        nes.loadROM(new Uint8Array(buffer));
+
+        romLoaded = true;
+        accumulator = 0;
+        lastTime = 0;
+        gamepadHeld.clear();
+
+        status.textContent = "Playing: " + file.name;
+
+        startGameLoop();
+
+    } catch (error) {
+
+        romLoaded = false;
+        status.textContent = "ROM error: " + error.message;
+
+        console.error(error);
+    }
+
+    romInput.value = "";
+});
+
+// CONTROL INPUT BUTTON
+
+document.getElementById("controlInput").addEventListener("click", function() {
+    document.getElementById("controls").classList.toggle("show");
+});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+@font-face {
+    font-family: 'RobotoLight';
+    src: url('fonts/Roboto-Light.ttf') format('truetype');
+}
+
+@font-face {
+    font-family: 'RobotoRegular';
+    src: url('fonts/Roboto-Regular.ttf') format('truetype');
+    font-weight: 400;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    background: #ffffff;
+    color: #111;
+    font-family: 'RobotoLight', Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+a {
+    color: #d63d63;
+    text-decoration: underline;
+}
+
+a:hover {
+    color: #d63d63;
+}
+
+.topbar {
+    background: #36453f;
+    padding: 22px 50px;
+}
+
+.logo {
+    display: inline-block;
+    color: #ffffff;
+    padding: 8px 14px;
+    font-size: 1.2rem;
+    line-height: 1;
+    font-family: 'RobotoRegular', Arial, sans-serif;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+}
+
+.logo a {
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.logo a:hover {
+    color: #ffffff;
+}
+
+.page-container {
+    flex: 1;
+    max-width: 1400px;
+    margin: 50px auto;
+    padding: 0 50px;
+}
+
+.content {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 50px;
+}
+
+.text {
+    flex: 1;
+    max-width: 900px;
+}
+
+.text h1 {
+    font-size: 2.3rem;
+    font-weight: normal;
+    color: #000;
+    margin-bottom: 28px;
+}
+
+.text p {
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 22px;
+}
+
+.image {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+}
+
+.image img {
+    width: 340px;
+    height: auto;
+    border: none;
+    box-shadow: none;
+}
+
+.qa-container {
+    flex: 1;
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto 50px;
+    padding: 0 50px;
+}
+
+.article-text {
+    flex: 0;
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto 25px;
+    padding: 0 50px;
+}
+
+.qa-title,
+.article-text h1 {
+    box-sizing: border-box;
+    line-height: 1.2;
+    padding-top: 40px;
+    padding-bottom: 30px;
+    margin: 0;
+    font-weight: normal;
+    color: #000;
+}
+
+.qa-title {
+    font-size: 2.5rem;
+}
+
+.qa-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    padding: 15px 0;
+    align-items: start;
+}
+
+.question,
+.answer {
+    font-size: 1rem;
+    font-weight: normal;
+    line-height: 1.7;
+    color: #111;
+    margin: 0;
+}
+
+.article-text h1 {
+    font-size: 1.2rem;
+}
+
+.article-text p {
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 22px;
+}
+
+.article-text hr {
+    margin: 22px 0;
+    border: 0;
+    border-top: 1px solid #ccc;
+}
+
+.article-image {
+    display: flex;
+    justify-content: center;
+    margin: 25px 0;
+}
+
+.article-image img {
+    max-width: 100%;
+    width: 600px;
+    height: auto;
+    border-radius: 0;
+}
+
+.footer {
+    background: #141414;
+    padding: 22px 50px;
+    margin-top: auto;
+}
+
+.footer-text {
+    display: inline-block;
+    color: #ffffff;
+    padding: 8px 14px;
+    font-family: 'RobotoLight', Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1;
+    font-weight: 400;
+    letter-spacing: normal;
+}
+
+@media (max-width: 768px) {
+
+    .page-container {
+        margin: 25px auto;
+        padding: 0 25px;
+    }
+
+    .content {
+        flex-direction: column-reverse;
+        align-items: center;
+        gap: 35px;
+    }
+
+    .text {
+        max-width: 100%;
+        text-align: left;
+    }
+
+    .image {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+    }
+
+    .image img {
+        width: 340px;
+        max-width: 100%;
+        height: auto;
+    }
+
+    .text h1 {
+        font-size: 2.3rem;
+    }
+
+    .qa-container {
+        margin: 0 auto 25px;
+        padding: 0 25px;
+    }
+
+    .article-text {
+        margin: 0 auto 25px;
+        padding: 0 25px;
+    }
+
+    .qa-title,
+    .article-text h1 {
+        padding-top: 30px;
+        padding-bottom: 20px;
+        margin: 0;
+    }
+
+    .qa-title {
+        font-size: 2.3rem;
+        text-align: center;
+    }
+
+    .qa-row {
+        grid-template-columns: 1fr;
+        gap: 5px;
+        padding: 15px 0;
+    }
+
+    .article-text h1 {
+        font-size: 1.8rem;
+    }
+
+    .footer {
+        padding: 22px 25px;
+    }
+
+    .topbar {
+        padding-left: 25px;
+        padding-right: 25px;
+    }
+}
